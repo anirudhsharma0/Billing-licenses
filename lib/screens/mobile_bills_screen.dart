@@ -5,6 +5,7 @@ import '../providers/invoice_provider.dart';
 import '../providers/receipt_provider.dart';
 import '../services/invoice_pdf_service.dart';
 import '../utils/number_to_words.dart';
+import '../widgets/app_settings_dialog.dart';
 import '../widgets/invoice_preview_sheet.dart';
 import 'purchase_list_screen.dart';
 import 'receipt_voucher_screen.dart';
@@ -306,6 +307,14 @@ class _MobileBillsScreenState extends State<MobileBillsScreen> {
                         onPressed: (provider.isLoading || provider.isSyncing)
                             ? null
                             : () => provider.refreshInvoices(),
+                      ),
+
+                      // Settings & Update Button
+                      IconButton(
+                        icon: const Icon(Icons.settings_rounded, size: 20, color: Color(0xFF334155)),
+                        tooltip: 'Settings & Update',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => AppSettingsDialog.show(context),
                       ),
                     ],
                   ),

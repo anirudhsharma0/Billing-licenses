@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import '../config/update_config.dart';
 import 'safe_http_client.dart';
@@ -228,6 +229,9 @@ exit
           await Process.start(scriptFile.path, [], runInShell: true);
           exit(0);
         }
+      } else if (!kIsWeb && Platform.isAndroid) {
+        const channel = MethodChannel('com.deepakgodara.billing/updater');
+        await channel.invokeMethod('installApk', {'filePath': updateFile.path});
       }
       return true;
     } catch (_) {
