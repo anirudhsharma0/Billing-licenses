@@ -73,26 +73,55 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
               labelColor: const Color(0xFFA0003A),
               unselectedLabelColor: const Color(0xFF64748B),
               indicatorColor: const Color(0xFFA0003A),
-              indicatorWeight: 3.5,
+              indicatorWeight: 3,
               indicatorSize: TabBarIndicatorSize.tab,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+              labelPadding: const EdgeInsets.symmetric(horizontal: 6),
+              labelStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+              unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
               tabs: [
                 const Tab(
-                  icon: Icon(Icons.person_pin_rounded, size: 20),
-                  text: '1. ग्राहक (Buyer)',
+                  height: 38,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.person_pin_rounded, size: 16),
+                      SizedBox(width: 5),
+                      Text('1. ग्राहक (Buyer)'),
+                    ],
+                  ),
                 ),
                 Tab(
-                  icon: const Icon(Icons.shopping_bag_outlined, size: 20),
-                  text: '2. सामान (${invoice.items.length})',
+                  height: 38,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.shopping_bag_outlined, size: 16),
+                      const SizedBox(width: 5),
+                      Text('2. सामान (${invoice.items.length})'),
+                    ],
+                  ),
                 ),
                 const Tab(
-                  icon: Icon(Icons.receipt_long_outlined, size: 20),
-                  text: '3. बिल विवरण (Meta)',
+                  height: 38,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.receipt_long_outlined, size: 16),
+                      SizedBox(width: 5),
+                      Text('3. बिल विवरण'),
+                    ],
+                  ),
                 ),
                 const Tab(
-                  icon: Icon(Icons.account_balance_outlined, size: 20),
-                  text: '4. बैंक (Seller/Bank)',
+                  height: 38,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.account_balance_outlined, size: 16),
+                      SizedBox(width: 5),
+                      Text('4. बैंक (Seller)'),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -125,72 +154,44 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
 
     return ListView(
       key: ValueKey('buyer_tab_${provider.editSessionId}'),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(10),
       children: [
-        // 1. Bill Type Card (Proforma vs Tax Invoice)
+        // 1. Compact Bill Type Strip (Proforma vs Tax Invoice)
         _buildFormCard(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildCardHeader(
-                icon: isTax ? Icons.receipt_long_rounded : Icons.description_outlined,
-                iconColor: isTax ? const Color(0xFFA0003A) : const Color(0xFFC2185B),
-                title: 'बिल का प्रकार (Invoice Document Type)',
-                subtitle: isTax
-                    ? 'पक्का जीएसटी बिल (TAX INVOICE - GST Compliant)'
-                    : 'कोटेशन / कच्चा बिल (PROFORMA INVOICE)',
-                trailing: SegmentedButton<String>(
-                  style: SegmentedButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    selectedBackgroundColor: isTax ? const Color(0xFFFCE4EC) : const Color(0xFFEEF2FF),
-                    selectedForegroundColor: isTax ? const Color(0xFFA0003A) : const Color(0xFFC2185B),
-                  ),
-                  segments: const [
-                    ButtonSegment(
-                      value: 'PROFORMA INVOICE',
-                      icon: Icon(Icons.description_outlined, size: 16),
-                      label: Text('Proforma (कच्चा)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                    ),
-                    ButtonSegment(
-                      value: 'TAX INVOICE',
-                      icon: Icon(Icons.receipt_long_rounded, size: 16),
-                      label: Text('Tax Invoice (पक्का)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                  selected: {isTax ? 'TAX INVOICE' : 'PROFORMA INVOICE'},
-                  onSelectionChanged: (set) => provider.setInvoiceTitle(set.first),
-                ),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 8),
+          child: _buildCardHeader(
+            icon: isTax ? Icons.receipt_long_rounded : Icons.description_outlined,
+            iconColor: isTax ? const Color(0xFFA0003A) : const Color(0xFFC2185B),
+            title: 'बिल का प्रकार',
+            trailing: SegmentedButton<String>(
+              style: SegmentedButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                selectedBackgroundColor: isTax ? const Color(0xFFFCE4EC) : const Color(0xFFEEF2FF),
+                selectedForegroundColor: isTax ? const Color(0xFFA0003A) : const Color(0xFFC2185B),
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
+              segments: const [
+                ButtonSegment(
+                  value: 'PROFORMA INVOICE',
+                  icon: Icon(Icons.description_outlined, size: 14),
+                  label: Text('Proforma (कच्चा)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                 ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.lightbulb_outline_rounded, size: 16, color: Color(0xFFA0003A)),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        'सोलर सिस्टम पैकेज (₹${NumberToWords.formatCurrency(invoice.grandTotal)}) व सोसाइटी बैंक विवरण सेट हैं। नीचे ग्राहक का नाम व पता दर्ज करें।',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF475569), fontWeight: FontWeight.w500),
-                      ),
-                    ),
-                  ],
+                ButtonSegment(
+                  value: 'TAX INVOICE',
+                  icon: Icon(Icons.receipt_long_rounded, size: 14),
+                  label: Text('Tax Invoice (पक्का)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                 ),
-              ),
-            ],
+              ],
+              selected: {isTax ? 'TAX INVOICE' : 'PROFORMA INVOICE'},
+              onSelectionChanged: (set) => provider.setInvoiceTitle(set.first),
+            ),
           ),
         ),
 
         // 2. Customer / Buyer Details Form Card
         _buildFormCard(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -507,24 +508,24 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
         s.itemKey: s
     };
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(10),
       children: [
         // Items Header Banner
         _buildFormCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          margin: const EdgeInsets.only(bottom: 8),
           child: _buildCardHeader(
             icon: Icons.inventory_2_rounded,
             iconColor: const Color(0xFFA0003A),
-            title: 'बिल किए जाने वाले सामान (Bill Line Items)',
-            subtitle: 'सोलर पैनल, मोटर पंप, स्ट्रक्चर व इंस्टॉलेशन दरें',
+            title: 'बिल किए जाने वाले सामान (${invoice.items.length})',
             trailing: ElevatedButton.icon(
               onPressed: () => provider.addItem(),
-              icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('सामान जोड़ें (+ Item)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+              icon: const Icon(Icons.add_rounded, size: 15),
+              label: const Text('सामान जोड़ें (+ Item)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFA0003A),
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
             ),
@@ -537,7 +538,8 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
           final item = entry.value;
 
           return _buildFormCard(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(10),
+            margin: const EdgeInsets.only(bottom: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -1479,21 +1481,21 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
   /// Standard Form Card Container
   Widget _buildFormCard({
     required Widget child,
-    EdgeInsetsGeometry padding = const EdgeInsets.all(20),
-    EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 16),
+    EdgeInsetsGeometry padding = const EdgeInsets.all(12),
+    EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 8),
   }) {
     return Container(
       margin: margin,
       padding: padding,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE2E8F0)),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
+            color: Color(0x05000000),
+            blurRadius: 4,
+            offset: Offset(0, 1),
           ),
         ],
       ),
@@ -1501,7 +1503,7 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
     );
   }
 
-  /// Card Header with Icon Box, Title, and Subtitle
+  /// Card Header with Icon Box and Title (compact, no redundant subtitles)
   Widget _buildCardHeader({
     required IconData icon,
     required Color iconColor,
@@ -1513,40 +1515,26 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Container(
-          width: 34,
-          height: 34,
+          width: 26,
+          height: 26,
           decoration: BoxDecoration(
             color: iconColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(9),
+            borderRadius: BorderRadius.circular(7),
           ),
-          child: Icon(icon, color: iconColor, size: 18),
+          child: Icon(icon, color: iconColor, size: 15),
         ),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF1A0A10),
-                  letterSpacing: -0.3,
-                ),
-              ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFF64748B),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ],
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1A0A10),
+              letterSpacing: -0.2,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         if (trailing != null) trailing,
@@ -1554,36 +1542,36 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
     );
   }
 
-  /// Prominent Field Label Above Input
+  /// Compact Field Label Above Input
   Widget _buildFieldLabel(String label, {bool isRequired = false, String? hint}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Row(
         children: [
           Text(
             label,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 11.5,
               fontWeight: FontWeight.w700,
               color: Color(0xFF334155),
-              letterSpacing: -0.2,
+              letterSpacing: -0.1,
             ),
           ),
           if (isRequired)
             const Text(
               ' *',
               style: TextStyle(
-                fontSize: 13,
+                fontSize: 11.5,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFFEF4444),
               ),
             ),
           if (hint != null) ...[
-            const SizedBox(width: 6),
+            const SizedBox(width: 5),
             Text(
               hint,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: 10,
                 color: Color(0xFF94A3B8),
                 fontWeight: FontWeight.normal,
               ),
@@ -1594,7 +1582,7 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
     );
   }
 
-  /// Spacious, High-Contrast Form Text Input
+  /// Compact, High-Contrast Form Text Input
   Widget _buildTextField({
     required String label,
     String? hintText,
@@ -1619,34 +1607,34 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
           textInputAction: TextInputAction.next,
           onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
           style: const TextStyle(
-            fontSize: 14.5,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: Color(0xFF1A0A10),
           ),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: const TextStyle(
-              fontSize: 13.5,
+              fontSize: 11.5,
               color: Color(0xFF94A3B8),
               fontWeight: FontWeight.normal,
             ),
             prefixIcon: prefixIcon,
             suffixIcon: suffix,
-            isDense: false,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFA0003A), width: 2),
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFA0003A), width: 1.8),
             ),
           ),
           onChanged: onChanged,
@@ -1655,7 +1643,7 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
     );
   }
 
-  /// Spacious Dropdown Field
+  /// Compact Dropdown Field
   Widget _buildDropdownField<T>({
     required String label,
     required T value,
@@ -1672,26 +1660,26 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
           items: items,
           onChanged: onChanged,
           style: const TextStyle(
-            fontSize: 14,
+            fontSize: 12.5,
             fontWeight: FontWeight.w600,
             color: Color(0xFF1A0A10),
           ),
           decoration: InputDecoration(
-            isDense: false,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             filled: true,
             fillColor: Colors.white,
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(8),
               borderSide: const BorderSide(color: Color(0xFFCBD5E1), width: 1.2),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(10),
-              borderSide: const BorderSide(color: Color(0xFFA0003A), width: 2),
+              borderRadius: BorderRadius.circular(8),
+              borderSide: const BorderSide(color: Color(0xFFA0003A), width: 1.8),
             ),
           ),
         ),

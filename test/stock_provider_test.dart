@@ -51,6 +51,7 @@ void main() {
     );
     final newInvoice = Invoice(
       id: 'new-i1',
+      invoiceTitle: 'TAX INVOICE',
       updatedAt: baseline.add(const Duration(minutes: 10)),
       items: const [
         InvoiceItem(
@@ -62,10 +63,24 @@ void main() {
         ),
       ],
     );
+    final proformaInvoice = Invoice(
+      id: 'new-p-quote',
+      invoiceTitle: 'PROFORMA INVOICE',
+      updatedAt: baseline.add(const Duration(minutes: 12)),
+      items: const [
+        InvoiceItem(
+          description: 'waaree topcon 610 wp dcr',
+          hsn: '85414300',
+          quantity: 5,
+          unit: 'PCS',
+          rate: 18000,
+        ),
+      ],
+    );
 
     final activeSummary = stockProvider.buildStockSummary(
       purchases: [oldPurchase, newPurchase],
-      invoices: [oldInvoice, newInvoice],
+      invoices: [oldInvoice, newInvoice, proformaInvoice],
       includeCatalogDefaults: false,
     );
     expect(activeSummary.length, 1);

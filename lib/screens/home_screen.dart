@@ -155,14 +155,14 @@ class _HomeScreenState extends State<HomeScreen> {
               // Full-Width Main Workspace
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                   child: provider.viewMode == 'records'
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // In Dashboard view, show the 3 summary metrics cards
+                            // In Dashboard view, show the 4 compact summary metrics cards
                             _buildDashboardKpiRow(context, provider, invoice, displayBalance),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 10),
                             // Followed by the full Bills table
                             Expanded(child: _buildDesktopContent(provider, invoice)),
                           ],
@@ -695,10 +695,10 @@ class _HomeScreenState extends State<HomeScreen> {
         // CARD 1: Total Sales
         Expanded(
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFF5D0DC)),
             ),
             child: Column(
@@ -707,38 +707,44 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 24,
+                      height: 24,
                       decoration: BoxDecoration(
                         color: const Color(0xFFFCE4EC),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.account_balance_wallet_outlined, size: 16, color: Color(0xFFA0003A)),
+                      child: const Icon(Icons.account_balance_wallet_outlined, size: 13, color: Color(0xFFA0003A)),
                     ),
-                    const SizedBox(width: 8),
-                    const Text('Total Invoiced Sales', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                    const SizedBox(width: 6),
+                    const Flexible(
+                      child: Text(
+                        'Total Invoiced Sales',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Text(
                   '₹ ${NumberToWords.formatCurrency(displayBalance)}',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
                 ),
-                const SizedBox(height: 4),
-                const Text('All saved customer bills', style: TextStyle(fontSize: 10.5, color: Color(0xFFA0003A), fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                const Text('All saved customer bills', style: TextStyle(fontSize: 10, color: Color(0xFFA0003A), fontWeight: FontWeight.w600)),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
 
         // CARD 2: Total GST Tax
         Expanded(
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFF5D0DC)),
             ),
             child: Column(
@@ -747,41 +753,47 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 24,
+                      height: 24,
                       decoration: BoxDecoration(
                         color: const Color(0xFFEEF2FF),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.receipt_outlined, size: 16, color: Color(0xFFC2185B)),
+                      child: const Icon(Icons.receipt_outlined, size: 13, color: Color(0xFFC2185B)),
                     ),
-                    const SizedBox(width: 8),
-                    const Text('Total GST Output', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                    const SizedBox(width: 6),
+                    const Flexible(
+                      child: Text(
+                        'Total GST Output',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Text(
                   '₹ ${NumberToWords.formatCurrency(invoice.totalTaxAmount)}',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   invoice.taxMode == TaxMode.cgstSgst ? 'CGST + SGST (Intra-State)' : 'IGST (Inter-State)',
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFFC2185B), fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 10, color: Color(0xFFC2185B), fontWeight: FontWeight.w600),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
 
         // CARD 3: Total Saved Bills
         Expanded(
           child: Container(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFF5D0DC)),
             ),
             child: Column(
@@ -790,43 +802,49 @@ class _HomeScreenState extends State<HomeScreen> {
                 Row(
                   children: [
                     Container(
-                      width: 30,
-                      height: 30,
+                      width: 24,
+                      height: 24,
                       decoration: BoxDecoration(
                         color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Icon(Icons.folder_shared_outlined, size: 16, color: Color(0xFF0284C7)),
+                      child: const Icon(Icons.folder_shared_outlined, size: 13, color: Color(0xFF0284C7)),
                     ),
-                    const SizedBox(width: 8),
-                    const Text('Saved Bills Count', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                    const SizedBox(width: 6),
+                    const Flexible(
+                      child: Text(
+                        'Saved Bills Count',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569)),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
                 Text(
                   '${provider.savedInvoices.length} Bills',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF1A0A10)),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   provider.isFirebaseConfigured ? '● Cloud Synced' : '● Local Storage',
-                  style: const TextStyle(fontSize: 10.5, color: Color(0xFFA0003A), fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontSize: 10, color: Color(0xFFA0003A), fontWeight: FontWeight.w600),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 10),
 
         // CARD 4: Stock Alert
         Expanded(
           child: GestureDetector(
             onTap: () => provider.setViewMode('stock'),
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
                 color: hasStockAlert ? const Color(0xFFFFFBEB) : Colors.white,
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: hasStockAlert ? const Color(0xFFFDE68A) : const Color(0xFFF5D0DC),
                   width: hasStockAlert ? 1.4 : 1.0,
@@ -838,34 +856,34 @@ class _HomeScreenState extends State<HomeScreen> {
                   Row(
                     children: [
                       Container(
-                        width: 30,
-                        height: 30,
+                        width: 24,
+                        height: 24,
                         decoration: BoxDecoration(
                           color: hasStockAlert ? const Color(0xFFFEF3C7) : const Color(0xFFFCE4EC),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(6),
                         ),
                         child: Icon(
                           hasStockAlert ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,
-                          size: 16,
+                          size: 13,
                           color: hasStockAlert ? const Color(0xFFD97706) : const Color(0xFFA0003A),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      const Text('स्टॉक अलर्ट', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
+                      const SizedBox(width: 6),
+                      const Text('स्टॉक अलर्ट', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF475569))),
                       const Spacer(),
-                      const Icon(Icons.arrow_forward_ios_rounded, size: 11, color: Color(0xFF94A3B8)),
+                      const Icon(Icons.arrow_forward_ios_rounded, size: 10, color: Color(0xFF94A3B8)),
                     ],
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
                   if (!hasStockAlert && allStockItems.isEmpty)
                     const Text(
                       'कोई स्टॉक नहीं',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF64748B)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF64748B)),
                     )
                   else if (!hasStockAlert)
                     const Text(
                       '✓ सब ठीक है',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF880E4F)),
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF880E4F)),
                     )
                   else
                     RichText(
@@ -886,11 +904,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   Text(
                     hasStockAlert ? 'Stock देखें →' : '${allStockItems.length} items tracked',
                     style: TextStyle(
-                      fontSize: 10.5,
+                      fontSize: 10,
                       color: hasStockAlert ? const Color(0xFFD97706) : const Color(0xFFA0003A),
                       fontWeight: FontWeight.w600,
                     ),

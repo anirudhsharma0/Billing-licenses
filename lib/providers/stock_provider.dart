@@ -109,6 +109,9 @@ class StockProvider with ChangeNotifier {
     await _saveAdjustments();
   }
 
+  static bool isStockDeductibleInvoice(Invoice inv) =>
+      inv.invoiceTitle.toUpperCase().contains('TAX');
+
   bool _isAfterBaseline(DateTime? updatedAt) {
     final baseline = _stockBaselineAt;
     if (baseline == null) return true;
@@ -184,6 +187,7 @@ class StockProvider with ChangeNotifier {
     }
 
     for (final inv in invoices) {
+      if (!isStockDeductibleInvoice(inv)) continue;
       if (!_isAfterBaseline(inv.updatedAt)) continue;
       for (final item in inv.items) {
         if (item.description.trim().isEmpty) continue;
