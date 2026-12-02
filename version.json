@@ -1,9 +1,9 @@
 {
-  "version": "5.4",
+  "version": "5.5",
   "build_number": 1,
   "release_date": "2026-12-02",
-  "windows_download_url": "https://github.com/anirudhsharma0/Billing-licenses/releases/download/v5.4/BillingApp_Setup_v5.4.exe",
-  "android_download_url": "https://github.com/anirudhsharma0/Billing-licenses/releases/download/v5.4/app-release.apk",
+  "windows_download_url": "https://github.com/anirudhsharma0/Billing-licenses/releases/download/v5.5/BillingApp_Setup_v5.5.exe",
+  "android_download_url": "https://github.com/anirudhsharma0/Billing-licenses/releases/download/v5.5/app-release.apk",
   "release_notes": "1. Added Stock Management module (Purchase In, Tax Invoice Out, Available Stock, Progress Bar & Reset to 0)\n2. Added Tax Invoice / Proforma filter in All Bills & Stock deduction only on Tax Invoices\n3. Compact Dashboard KPI cards, Saved Bills list & single-page Invoice Form\n4. Switched UI to Minimal High-Contrast (Print / Sunlight Friendly) theme",
   "mandatory": false
 }
