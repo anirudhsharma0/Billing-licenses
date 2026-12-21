@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../data/solar_purchase_catalog.dart';
 import '../models/invoice_model.dart';
 import '../models/stock_model.dart';
 import '../providers/invoice_provider.dart';
@@ -19,6 +20,7 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   bool _sameAsBuyer = true;
+  int _pickerNonce = 0;
 
   @override
   void initState() {
@@ -499,121 +501,157 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
   Widget _buildItemsTab(BuildContext context, InvoiceProvider provider, Invoice invoice) {
     final stockProvider = context.watch<StockProvider>();
     final purchaseProvider = context.watch<PurchaseProvider>();
-    final stockMap = {
-      for (final s in stockProvider.buildStockSummary(
-        purchases: purchaseProvider.savedPurchases,
-        invoices: provider.savedInvoices,
-        includeCatalogDefaults: false,
-      ))
-        s.itemKey: s
-    };
+    final stockList = stockProvider.buildStockSummary(
+      purchases: purchaseProvider.savedPurchases,
+      invoices: provider.savedInvoices,
+      includeCatalogDefaults: false,
+    );
+    final stockMap = {for (final s in stockList) s.itemKey: s};
+
     return ListView(
       padding: const EdgeInsets.all(10),
       children: [
-        // Items Header Banner
+        // 1. Simple Top Action Bar: Pick from Stock/Catalog or Add Blank Line
         _buildFormCard(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           margin: const EdgeInsets.only(bottom: 8),
-          child: _buildCardHeader(
-            icon: Icons.inventory_2_rounded,
-            iconColor: const Color(0xFFA0003A),
-            title: 'बिल किए जाने वाले सामान (${invoice.items.length})',
-            trailing: ElevatedButton.icon(
-              onPressed: () => provider.addItem(),
-              icon: const Icon(Icons.add_rounded, size: 15),
-              label: const Text('सामान जोड़ें (+ Item)', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFA0003A),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          child: Row(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFA0003A).withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: const Icon(Icons.inventory_2_rounded, color: Color(0xFFA0003A), size: 15),
               ),
-            ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'बिल के सामान (${invoice.items.length})',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF1A0A10),
+                  ),
+                ),
+              ),
+              ElevatedButton.icon(
+                onPressed: () => _showQuickPickItemDialog(context, provider, invoice, stockList),
+                icon: const Icon(Icons.bolt_rounded, size: 15),
+                label: const Text(
+                  'स्टॉक / लिस्ट से चुनें',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF111827),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton.icon(
+                onPressed: () => provider.addItem(),
+                icon: const Icon(Icons.add_rounded, size: 15),
+                label: const Text(
+                  'खाली लाइन',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFA0003A),
+                  side: const BorderSide(color: Color(0xFFA0003A)),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+            ],
           ),
         ),
 
-        // List of Item Form Cards
+        // 2. Compact 2-Row Table Cards per Item
         ...invoice.items.asMap().entries.map((entry) {
           final idx = entry.key;
           final item = entry.value;
+          final key = StockAdjustment.normalizeKey(item.description);
+          final stock = item.description.trim().isNotEmpty ? stockMap[key] : null;
 
           return _buildFormCard(
-            padding: const EdgeInsets.all(10),
-            margin: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            margin: const EdgeInsets.only(bottom: 6),
             child: Column(
+              key: ValueKey('item_${provider.editSessionId}_${idx}_$_pickerNonce'),
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Item Header Row
+                // ROW 1: #No + Item Name + Optional Specs + Live Stock + Actions
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                      margin: const EdgeInsets.only(bottom: 6, right: 6),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFFCE4EC),
                         borderRadius: BorderRadius.circular(6),
-                        border: Border.all(color: const Color(0xFFA0003A).withValues(alpha: 0.3)),
                       ),
                       child: Text(
-                        'आइटम #${idx + 1}',
+                        '#${idx + 1}',
                         style: const TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFFA0003A),
-                          letterSpacing: 0.5,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
                     Expanded(
-                      child: Text(
-                        item.description.isNotEmpty ? item.description : 'बिना नाम का सामान',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: Color(0xFF1A0A10),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      flex: 4,
+                      child: _buildTextField(
+                        label: 'सामान का नाम',
+                        hintText: 'उदा. Waaree Topcon 610 Wp Dcr',
+                        initialValue: item.description,
+                        isRequired: true,
+                        onChanged: (val) {
+                          provider.updateItem(idx, item.copyWith(description: val));
+                        },
                       ),
                     ),
-                    // Duplicate
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 3,
+                      child: _buildTextField(
+                        label: 'विवरण (Optional)',
+                        hintText: 'स्पेसिफिकेशन / सीरियल...',
+                        initialValue: item.subtext,
+                        onChanged: (val) {
+                          provider.updateItem(idx, item.copyWith(subtext: val));
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                     IconButton(
-                      icon: const Icon(Icons.copy_rounded, size: 18, color: Color(0xFF64748B)),
-                      tooltip: 'Duplicate Item',
+                      icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF64748B)),
+                      tooltip: 'कॉपी करें',
                       visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 32),
                       onPressed: () => provider.duplicateItem(idx),
                     ),
-                    // Delete
                     IconButton(
-                      icon: const Icon(Icons.delete_outline_rounded, size: 19, color: Color(0xFFEF4444)),
-                      tooltip: 'Delete Item',
+                      icon: const Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFEF4444)),
+                      tooltip: 'हटाएँ',
                       visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 28, minHeight: 32),
                       onPressed: invoice.items.length > 1 ? () => provider.removeItem(idx) : null,
                     ),
                   ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 14),
-                  child: Divider(height: 1, color: Color(0xFFF1F5F9)),
-                ),
 
-                // Description
-                _buildTextField(
-                  label: 'सामान या सेवा का नाम (Item Description)',
-                  hintText: 'उदा. 10 HP Solar Monoblock Pumping System',
-                  initialValue: item.description,
-                  isRequired: true,
-                  onChanged: (val) {
-                    provider.updateItem(idx, item.copyWith(description: val));
-                  },
-                ),
-                const SizedBox(height: 6),
-                // ── Live Stock Availability Chip ──────────────────────────
-                if (item.description.trim().isNotEmpty)
+                // Live Stock Chip (shown inline if item exists in stock)
+                if (stock != null) ...[
+                  const SizedBox(height: 5),
                   Builder(builder: (ctx) {
-                    final key = StockAdjustment.normalizeKey(item.description);
-                    final stock = stockMap[key];
-                    if (stock == null) return const SizedBox.shrink();
                     final available = stock.availableQty;
                     final isOut = available <= 0;
                     final isLow = available > 0 && available <= 5;
@@ -621,7 +659,7 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                         ? const Color(0xFFDC2626)
                         : isLow
                             ? const Color(0xFFD97706)
-                            : const Color(0xFF880E4F);
+                            : const Color(0xFF047857);
                     final bg = isOut
                         ? const Color(0xFFFEE2E2)
                         : isLow
@@ -631,73 +669,58 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                         ? available.toInt().toString()
                         : available.toStringAsFixed(2);
                     final label = isOut
-                        ? '🔴 स्टॉक नहीं है!'
+                        ? 'स्टॉक खत्म (0 ${stock.unit})'
                         : isLow
-                            ? '🟡 कम स्टॉक: $qty ${stock.unit} बचा'
-                            : '🟢 उपलब्ध: $qty ${stock.unit}';
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: bg,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: color.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.inventory_2_outlined, size: 13, color: color),
-                            const SizedBox(width: 5),
-                            Text(
-                              label,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: color,
-                              ),
-                            ),
-                          ],
-                        ),
+                            ? 'कम स्टॉक: $qty ${stock.unit}'
+                            : 'उपलब्ध: $qty ${stock.unit}';
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: color.withValues(alpha: 0.3)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.inventory_2_outlined, size: 11.5, color: color),
+                          const SizedBox(width: 4),
+                          Text(
+                            label,
+                            style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: color),
+                          ),
+                        ],
                       ),
                     );
                   }),
-                const SizedBox(height: 8),
+                ],
 
-                // Subtext / Specifications
-                _buildTextField(
-                  label: 'विस्तृत स्पेसिफिकेशन / विवरण (Specifications - Optional)',
-                  hintText: 'तकनीकी विवरण जैसे 30 Nos 335W Solar Modules, Controller, Structure...',
-                  initialValue: item.subtext,
-                  maxLines: 1,
-                  onChanged: (val) {
-                    provider.updateItem(idx, item.copyWith(subtext: val));
-                  },
-                ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 6),
 
-                // 3 Columns: HSN, Quantity, Unit
+                // ROW 2: HSN | Qty | Unit | Rate | GST % | Line Total
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
-                      flex: 3,
+                      flex: 2,
                       child: _buildTextField(
-                        label: 'HSN / SAC कोड',
-                        hintText: '8413',
+                        label: 'HSN',
+                        hintText: '8541',
                         initialValue: item.hsn,
                         onChanged: (val) {
                           provider.updateItem(idx, item.copyWith(hsn: val));
                         },
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 6),
                     Expanded(
                       flex: 2,
                       child: _buildTextField(
-                        label: 'मात्रा (Quantity)',
+                        label: 'मात्रा',
                         hintText: '1',
-                        initialValue: item.quantity.toString(),
+                        initialValue: item.quantity == item.quantity.truncateToDouble()
+                            ? item.quantity.toInt().toString()
+                            : item.quantity.toString(),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         onChanged: (val) {
                           final q = double.tryParse(val) ?? 1;
@@ -705,32 +728,27 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                         },
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 6),
                     Expanded(
                       flex: 2,
                       child: _buildTextField(
-                        label: 'इकाई (Unit)',
-                        hintText: 'Set / Nos',
+                        label: 'इकाई',
+                        hintText: 'PCS',
                         initialValue: item.unit,
                         onChanged: (val) {
                           provider.updateItem(idx, item.copyWith(unit: val));
                         },
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-
-                // 2 Columns: Rate & GST Rate %
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+                    const SizedBox(width: 6),
                     Expanded(
-                      flex: 4,
+                      flex: 3,
                       child: _buildTextField(
-                        label: 'दर / रेट प्रति यूनिट (Rate ₹)',
-                        hintText: '320000',
-                        initialValue: item.rate.toString(),
+                        label: 'रेट (₹)',
+                        hintText: '0',
+                        initialValue: item.rate == item.rate.truncateToDouble()
+                            ? item.rate.toInt().toString()
+                            : item.rate.toString(),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
                         onChanged: (val) {
                           final r = double.tryParse(val) ?? 0;
@@ -738,20 +756,20 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                         },
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 6),
                     Expanded(
-                      flex: 3,
+                      flex: 2,
                       child: _buildDropdownField<double>(
-                        label: 'GST दर (GST Rate %)',
+                        label: 'GST %',
                         value: [0.0, 5.0, 12.0, 18.0, 28.0].contains(item.taxRate)
                             ? item.taxRate
                             : 18.0,
                         items: const [
-                          DropdownMenuItem(value: 0.0, child: Text('0% (Exempt)')),
-                          DropdownMenuItem(value: 5.0, child: Text('5% GST')),
-                          DropdownMenuItem(value: 12.0, child: Text('12% GST')),
-                          DropdownMenuItem(value: 18.0, child: Text('18% GST')),
-                          DropdownMenuItem(value: 28.0, child: Text('28% GST')),
+                          DropdownMenuItem(value: 0.0, child: Text('0%')),
+                          DropdownMenuItem(value: 5.0, child: Text('5%')),
+                          DropdownMenuItem(value: 12.0, child: Text('12%')),
+                          DropdownMenuItem(value: 18.0, child: Text('18%')),
+                          DropdownMenuItem(value: 28.0, child: Text('28%')),
                         ],
                         onChanged: (val) {
                           if (val != null) {
@@ -760,64 +778,69 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                         },
                       ),
                     ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFCBD5E1)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text(
+                            'कुल',
+                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                          ),
+                          Text(
+                            NumberToWords.formatWithSymbol(item.lineTotal),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 12.5,
+                              color: Color(0xFF111827),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-                const SizedBox(height: 14),
-
-                // Line Total Badge
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'मात्रा: ${item.quantity} ${item.unit} × ₹${NumberToWords.formatCurrency(item.rate)} (${item.taxRate.toStringAsFixed(0)}% GST)',
-                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
-                      ),
-                      Text(
-                        'आइटम कुल: ${NumberToWords.formatWithSymbol(item.lineTotal)}',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13.5,
-                          color: Color(0xFF1A0A10),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ],
             ),
           );
         }),
 
-        // Round Off Card
+        // 3. Compact Bill Total + Round Off + Next Bar
         _buildFormCard(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  spacing: 14,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('राउंड ऑफ समायोजन (Round Off Adjustment)',
-                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Color(0xFF1A0A10))),
-                    const SizedBox(height: 3),
                     Text(
-                      'स्वतः समायोजित: ${invoice.roundOff >= 0 ? "+" : ""}${invoice.roundOff.toStringAsFixed(2)}',
-                      style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                      'Taxable: ${NumberToWords.formatWithSymbol(invoice.totalTaxableValue)}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    ),
+                    Text(
+                      'GST: ${NumberToWords.formatWithSymbol(invoice.totalTaxAmount)}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
+                    ),
+                    Text(
+                      'कुल बिल: ${NumberToWords.formatWithSymbol(invoice.grandTotal)}',
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF111827)),
                     ),
                   ],
                 ),
               ),
               SizedBox(
-                width: 140,
+                width: 95,
                 child: _buildTextField(
-                  label: 'Round Off (₹)',
+                  label: 'Round Off',
                   initialValue: invoice.roundOff.toString(),
                   keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true),
                   onChanged: (val) {
@@ -826,33 +849,214 @@ class _InvoiceFormPanelState extends State<InvoiceFormPanel>
                   },
                 ),
               ),
+              const SizedBox(width: 10),
+              ElevatedButton.icon(
+                onPressed: () => _tabController.animateTo(2),
+                icon: const Icon(Icons.arrow_forward_rounded, size: 15),
+                label: const Text('आगे बढ़ें', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF111827),
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
             ],
           ),
         ),
-
-        const SizedBox(height: 8),
-
-        // Stepper: Go to Tab 3
-        Center(
-          child: ElevatedButton.icon(
-            onPressed: () {
-              _tabController.animateTo(2);
-            },
-            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-            label: const Text(
-              'बिल नंबर व तारीख देखें (Next: Invoice Meta ➔)',
-              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1A0A10),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
       ],
+    );
+  }
+
+  Future<void> _showQuickPickItemDialog(
+    BuildContext context,
+    InvoiceProvider provider,
+    Invoice invoice,
+    List<StockItemSummary> stockList,
+  ) async {
+    String query = '';
+    // Build unified list: Stock items first, then catalog items not already in stock
+    final stockKeys = {for (final s in stockList) s.itemKey};
+    final catalogExtras = SolarPurchaseCatalog.items
+        .where((c) => !stockKeys.contains(StockAdjustment.normalizeKey(c.description)))
+        .toList();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final q = query.trim().toLowerCase();
+            final matchedStock = stockList
+                .where((s) => q.isEmpty || s.itemName.toLowerCase().contains(q) || s.hsn.toLowerCase().contains(q))
+                .toList();
+            final matchedCatalog = catalogExtras
+                .where((c) => q.isEmpty || c.description.toLowerCase().contains(q) || c.hsn.toLowerCase().contains(q))
+                .toList();
+
+            void selectAndApply({
+              required String name,
+              required String hsn,
+              required String unit,
+              required double rate,
+              required double gstRate,
+            }) {
+              final newItem = InvoiceItem(
+                description: name,
+                subtext: '',
+                hsn: hsn,
+                quantity: 1,
+                unit: unit.isEmpty ? 'PCS' : unit,
+                rate: rate,
+                taxRate: gstRate,
+              );
+              // Fill last row if it is blank; otherwise append a new row
+              final lastIdx = invoice.items.length - 1;
+              if (lastIdx >= 0 && invoice.items[lastIdx].description.trim().isEmpty) {
+                provider.updateItem(lastIdx, newItem);
+              } else {
+                provider.addItem();
+                provider.updateItem(provider.invoice.items.length - 1, newItem);
+              }
+              setState(() => _pickerNonce++);
+              Navigator.of(ctx).pop();
+            }
+
+            return Dialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              backgroundColor: Colors.white,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520, maxHeight: 540),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 10, 10),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.bolt_rounded, color: Color(0xFF111827), size: 20),
+                          const SizedBox(width: 8),
+                          const Expanded(
+                            child: Text(
+                              'स्टॉक / कैटलॉग से सामान चुनें',
+                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Color(0xFF111827)),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close_rounded, size: 20),
+                            onPressed: () => Navigator.of(ctx).pop(),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: TextField(
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          hintText: 'सामान का नाम या HSN खोजें...',
+                          prefixIcon: Icon(Icons.search_rounded, size: 18),
+                          isDense: true,
+                        ),
+                        onChanged: (val) => setDialogState(() => query = val),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                        children: [
+                          if (matchedStock.isNotEmpty) ...[
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                              child: Text(
+                                'आपका स्टॉक (Available Stock)',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF475569)),
+                              ),
+                            ),
+                            ...matchedStock.map((s) {
+                              final avail = s.availableQty;
+                              final isOut = avail <= 0;
+                              final qtyStr = avail == avail.truncateToDouble()
+                                  ? avail.toInt().toString()
+                                  : avail.toStringAsFixed(2);
+                              return ListTile(
+                                dense: true,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                title: Text(s.itemName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                subtitle: Text(
+                                  'HSN: ${s.hsn.isEmpty ? "-" : s.hsn}  •  बचा स्टॉक: $qtyStr ${s.unit}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isOut ? const Color(0xFFDC2626) : const Color(0xFF047857),
+                                  ),
+                                ),
+                                trailing: Text(
+                                  s.lastSaleRate > 0
+                                      ? '₹${NumberToWords.formatCurrency(s.lastSaleRate)}'
+                                      : (s.lastPurchaseRate > 0
+                                          ? '₹${NumberToWords.formatCurrency(s.lastPurchaseRate)}'
+                                          : 'चुनें →'),
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                                ),
+                                onTap: () => selectAndApply(
+                                  name: s.itemName,
+                                  hsn: s.hsn,
+                                  unit: s.unit,
+                                  rate: s.lastSaleRate > 0 ? s.lastSaleRate : s.lastPurchaseRate,
+                                  gstRate: 5.0,
+                                ),
+                              );
+                            }),
+                          ],
+                          if (matchedCatalog.isNotEmpty) ...[
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(4, 10, 4, 4),
+                              child: Text(
+                                'सोलर कैटलॉग (Master List)',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF475569)),
+                              ),
+                            ),
+                            ...matchedCatalog.map((c) => ListTile(
+                                  dense: true,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  title: Text(c.description, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                                  subtitle: Text(
+                                    'HSN: ${c.hsn}  •  GST: ${c.gstRate.toStringAsFixed(0)}%',
+                                    style: const TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
+                                  ),
+                                  trailing: Text(
+                                    '₹${NumberToWords.formatCurrency(c.rate)}',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5),
+                                  ),
+                                  onTap: () => selectAndApply(
+                                    name: c.description,
+                                    hsn: c.hsn,
+                                    unit: c.unit,
+                                    rate: c.rate,
+                                    gstRate: c.gstRate,
+                                  ),
+                                )),
+                          ],
+                          if (matchedStock.isEmpty && matchedCatalog.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(24),
+                              child: Center(
+                                child: Text('कोई मिलता-जुलता सामान नहीं मिला।', style: TextStyle(color: Color(0xFF64748B))),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
